@@ -1,9 +1,9 @@
 # Agentic AI – IT Support Assistant
-### OpenAI, LangGraph, RAG and Long-Term User Memory
+### OpenAI, LangGraph and Retrieval-Augmented IT Support
 
 A modular, AI-powered IT Support Assistant developed as a college project using Python, Streamlit, LangGraph, OpenAI chat and embedding models, SQLite, FAISS, and BM25.
 
-The application provides conversational IT support, knowledge-base-driven answers with verified citations, automated ticket management, employee identification, IT Admin functionality, and consent-based long-term user memory.
+The application provides knowledge-base-grounded IT support, verified source panels, ticket workflows, Employee-ID identification, an IT Admin dashboard, and conversation checkpoints scoped to a chat thread.
 
 ---
 
@@ -29,7 +29,7 @@ The application provides conversational IT support, knowledge-base-driven answer
 - The first question triggers an Employee ID request.
 - Employee IDs are validated against the SQLite employee database.
 - User roles (`employee` / `it_admin`) are retrieved from the database.
-- Employee IDs are verified by the application and are never sent to the language model.
+- Employee identity is verified by the application and passed to the graph for tool authorization.
 
 ### Verified Knowledge-Base Sources
 - Answers do not contain inline source citations.
@@ -59,6 +59,10 @@ The application provides conversational IT support, knowledge-base-driven answer
 - Record status changes in the audit history.
 - Restrict administrative operations based on the employee's database role.
 
+### Conversation Checkpoints
+- LangGraph persists conversation messages and workflow state in SQLite by `thread_id`.
+- A new app session starts a new thread; the UI does not automatically restore previous chat threads.
+
 ---
 
 ## 2. Technology Stack
@@ -76,7 +80,7 @@ The application provides conversational IT support, knowledge-base-driven answer
 | Hybrid Retrieval | Reciprocal Rank Fusion (RRF) |
 | Application Database | SQLite |
 | Conversation Checkpointing | LangGraph SQLite Checkpointer |
-| Document Processing | pypdf and Markdown |
+| Document Processing | pypdf, python-docx, Markdown and plain-text loaders |
 | Testing | pytest |
 
 ---
@@ -99,6 +103,8 @@ app.py
   ├── agent/
   │    ├── graph.py
   │    │    └── LangGraph workflow and SQLite checkpointer
+  │    ├── state.py
+  │    │    └── Typed state shared by workflow nodes
   │    │
   │    ├── prompts.py
   │    │    └── System and scope-classifier prompts
@@ -126,7 +132,8 @@ app.py
   │    └── hybrid_retriever.py
   │
   └── database/
-       └── db.py
+       ├── db.py
+       └── schema.sql
 ```
 
 ### LangGraph Workflow
@@ -263,7 +270,7 @@ The Employee ID can also be entered together with the first question:
 EMP005 my VPN is down
 ```
 
-Employee ID verification is performed by the application itself and is never sent to the language model.
+Employee ID verification is performed by the application against the employee database. The verified employee identity is supplied to the graph so tools can enforce ownership and role checks.
 
 ### Employee Database
 
@@ -338,7 +345,7 @@ To update the employee list:
 2. Restart the application.
 3. The employee import runs at application startup.
 
-Employee details and role assignments are updated without deleting existing ticket or memory records.
+Employee details and role assignments are updated while historical ticket records are retained.
 
 ---
 
@@ -346,7 +353,7 @@ Employee details and role assignments are updated without deleting existing tick
 
 The application uses a combination of scope classification, mandatory knowledge retrieval, citation validation, and output guardrails to ensure that IT support answers are grounded in the configured knowledge base.
 
-### 8.1 Source Identification
+### 7.1 Source Identification
 
 **PDF articles**
 
@@ -365,7 +372,7 @@ Every generated chunk retains:
 - Source filename.
 - Page number, where applicable.
 
-### 8.2 Source References
+### 7.2 Source References
 
 The model's answer is kept free of inline citations. The application separately displays up to two verified sources in the Sources panel.
 
@@ -378,7 +385,7 @@ The source workflow:
 
 The Sources panel is generated from actual retrieval results, not from model-generated citation text.
 
-### 8.3 Out-of-Domain Questions
+### 7.3 Out-of-Domain Questions
 
 A scope-classification step (`scope_classifier`) categorizes incoming messages into:
 
@@ -391,7 +398,7 @@ Out-of-scope questions receive a predefined response.
 
 These questions do not reach the answering model.
 
-### 8.4 Questions Not Covered by the Knowledge Base
+### 7.4 Questions Not Covered by the Knowledge Base
 
 For IT support questions, the first model call is forced to use the `knowledge_search` tool.
 
@@ -408,7 +415,7 @@ If no chunks qualify:
 - The model cannot answer from its general knowledge as a substitute for missing knowledge-base content.
 - The response offers the user an option to raise a support ticket.
 
-### 8.5 Relevance Threshold Calibration
+### 7.5 Relevance Threshold Calibration
 
 Use the following commands to inspect retrieval similarity scores:
 
@@ -428,7 +435,7 @@ The threshold should be calibrated using your own OpenAI API key and embedding m
 
 If the classifier call fails, the application falls back to the normal agent. The prompt rules and output guardrails continue to apply.
 
-### 8.6 Fixed Responses
+### 7.6 Fixed Responses
 
 Predefined responses are maintained in:
 
@@ -532,13 +539,14 @@ The RAG implementation is divided into independent modules.
 
 ## 10. Checkpoint vs. UI State
 
-The application maintains two distinct types of conversation state.
+The application maintains UI state and graph checkpoints for each chat thread. It does not maintain long-term user memory across threads.
 
 | State Type | Storage | Purpose |
 |---|---|---|
-| Streamlit Session State | Streamlit session | Maintains chat display and current browser-session information. |
-| Conversation Checkpoint | SQLite using LangGraph checkpointer | Persists workflow messages and state associated with a conversation `thread_id` across application restarts. |
-These mechanisms serve different purposes and are maintained independently.
+| Streamlit session state | Streamlit session | Maintains the current chat display, signed-in user and active `thread_id`. |
+| Conversation checkpoint | SQLite using LangGraph checkpointer | Persists graph messages and workflow state by `thread_id`. A new app session generates a new thread; the UI does not provide a previous-thread restore function. |
+
+These mechanisms are separate: the UI state controls what the current browser session displays, while the checkpointer stores graph state for a thread.
 
 ---
 
@@ -663,7 +671,7 @@ Example IDs:
 
 ## 15. Security and Deployment Considerations
 
-This application is an educational prototype developed to demonstrate Agentic AI, RAG, conversational workflows, ticket management, and persistent user memory.
+This application is an educational prototype developed to demonstrate Agentic AI, RAG, checkpointed chat workflows, and ticket management.
 
 Before using it in a real environment, consider the following:
 
@@ -694,6 +702,6 @@ The project demonstrates the integration of:
 - Employee identification and role-based access.
 - IT ticket creation, tracking, escalation, and closure workflows.
 - IT Admin dashboard.
-- Persistent, consent-based long-term user memory.
+- Thread-scoped LangGraph checkpoints stored in SQLite.
 
 **Note:** This is an educational prototype. Validate API access, package compatibility, retrieval quality, security controls, and end-to-end tool execution in your own environment before presentation.
