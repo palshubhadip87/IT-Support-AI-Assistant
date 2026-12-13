@@ -35,13 +35,3 @@ CREATE TABLE IF NOT EXISTS ticket_status_history (
     FOREIGN KEY(updated_by) REFERENCES employees(employee_id)
 );
 CREATE INDEX IF NOT EXISTS idx_ticket_history_ticket ON ticket_status_history(ticket_id, changed_at);
-CREATE TABLE IF NOT EXISTS user_memories (
-    memory_id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id TEXT NOT NULL,
-    memory_text TEXT NOT NULL,
-    memory_type TEXT NOT NULL DEFAULT 'preference',
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL,
-    UNIQUE(user_id, memory_text)
-);
-CREATE INDEX IF NOT EXISTS idx_user_memories_user ON user_memories(user_id);

@@ -20,27 +20,27 @@ graph TD;
 	memory_acknowledgement(memory_acknowledgement)
 	__end__([<p>__end__</p>]):::last
 	__start__ --> request_router;
-	process_tool_results -.-> agent;
-	process_tool_results -.-> ticket_confirmation;
 	agent -.-> response_guardrail;
 	agent -.-> tools;
-	request_router -.-> input_guardrail;
+	process_tool_results -.-> agent;
+	process_tool_results -.-> ticket_confirmation;
 	request_router -. &nbsp;cancel&nbsp; .-> cancel_ticket;
 	request_router -. &nbsp;clarify&nbsp; .-> clarify_confirmation;
 	request_router -. &nbsp;create&nbsp; .-> create_ticket;
+	request_router -.-> input_guardrail;
 	request_router -.-> memory_acknowledgement;
 	request_router -. &nbsp;agent&nbsp; .-> scope_classifier;
 	scope_classifier -.-> agent;
-	scope_classifier -.-> out_of_scope_response;
+	scope_classifier -. &nbsp;out_of_scope&nbsp; .-> out_of_scope_response;
 	tools --> process_tool_results;
-	input_guardrail --> __end__;
 	cancel_ticket --> __end__;
 	clarify_confirmation --> __end__;
-	ticket_confirmation --> __end__;
 	create_ticket --> __end__;
+	input_guardrail --> __end__;
 	memory_acknowledgement --> __end__;
 	out_of_scope_response --> __end__;
 	response_guardrail --> __end__;
+	ticket_confirmation --> __end__;
 	classDef default fill:#f2f0ff,line-height:1.2
 	classDef first fill-opacity:0
 	classDef last fill:#bfb6fc

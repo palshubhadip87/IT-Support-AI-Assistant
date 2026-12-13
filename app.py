@@ -13,7 +13,6 @@ from database.db import (
     init_db, get_employee, list_all_tickets,
     update_ticket_status, get_ticket_status_history, ADMIN_STATUSES,
 )
-from memory.long_term_memory import list_memories, forget_memories
 from utils.guardrails import check_user_input
 from utils.identity import find_employee_in_text, looks_like_id_attempt, remove_employee_id, has_question
 from utils.logger import get_logger
@@ -211,19 +210,6 @@ with st.sidebar:
     if st.button("Clear / New conversation", use_container_width=True):
         reset_conversation()
         st.rerun()
-    if employee:
-        #st.divider()
-        #st.subheader("Long-term memory")
-        #st.caption("Save a fact by writing: Remember that ...")
-        memories = list_memories(st.session_state.user_id)
-        if memories:
-            for memory in memories:
-                st.write("• " + memory["memory_text"])
-            if st.button("Forget all saved memories", use_container_width=True):
-                forget_memories(st.session_state.user_id)
-                st.rerun()
-        #else:
-            #st.caption("No saved memories for this user.")
     st.divider()
     st.subheader("Available tools")
     #st.markdown("- 📚 Knowledge Search \n- 🔎 Ticket Lookup\n- 🎫 Ticket Creation\n- 🚨 Ticket Escalation \n- 📝 Ticket Update (IT Admin only)\n- 🔒 Ticket Closure Request (employee)")

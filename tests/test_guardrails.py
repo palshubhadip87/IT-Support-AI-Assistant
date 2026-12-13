@@ -5,7 +5,7 @@ from utils.guardrails import check_user_input, redact_secrets, validate_user_inp
 @pytest.mark.parametrize("text", [
     "My VPN will not connect", "How do I reset my password?", "my password has expired",
     "My password is expired and Outlook keeps asking", "Wi-Fi is connected but there is no internet",
-    "Please escalate ticket INC123456AB", "Remember that I prefer concise steps",
+    "Please escalate ticket INC123456AB", "Show me my open tickets",
 ])
 def test_normal_it_questions_pass(text):
     assert check_user_input(text).ok

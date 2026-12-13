@@ -1,7 +1,6 @@
 """LangGraph workflow for support chat, knowledge search, and ticket actions."""
 
 import json
-import re
 import sqlite3
 from typing import Literal
 from pydantic import BaseModel, Field
@@ -18,7 +17,6 @@ from rag.citations import turn_messages
 from agent.output_guard import apply_output_guardrails
 from utils.guardrails import check_user_input
 from utils.logger import get_logger
-from memory.long_term_memory import save_memory, forget_memories, retrieve_memory_context
 from tools.knowledge_search import knowledge_search
 from tools.ticket_lookup import ticket_lookup
 from tools.ticket_creation import prepare_ticket
@@ -66,37 +64,13 @@ def request_router_node(state: SupportState):
          if getattr(message, "type", "") == "human"),
         "",
     ).strip()
-    user_id = (state.get("user_id") or "").strip().upper()
-    memory_context = retrieve_memory_context(user_id) if user_id else ""
-    update = {"_route": "agent", "intent": None, "memory_context": memory_context}
+    update = {"_route": "agent", "intent": None}
 
     # Input guardrail (backstop; the app also checks before the message is stored).
     guard = check_user_input(latest)
     if not guard.ok:
         logger.warning("Input blocked by guardrail: %s", guard.code)
         update.update({"_route": "input_guardrail", "_blocked_message": guard.message})
-        return update
-
-    # Explicit opt-in memory command. No silent automatic profiling.
-    match = re.match(r"^(?:please\s+)?remember that\s+(.+)$", latest, re.I)
-    if match:
-        _, message = save_memory(user_id, match.group(1))
-        update.update({"_route": "memory_acknowledgement", "_memory_message": message})
-        return update
-    forget_match = re.match(r"^(?:please\s+)?forget(?: that)?\s+(.+)$", latest, re.I)
-    if forget_match:
-        deleted = forget_memories(user_id, forget_match.group(1))
-        update.update({
-            "_route": "memory_acknowledgement",
-            "_memory_message": f"Removed {deleted} matching saved memory item(s).",
-        })
-        return update
-    if latest.lower() in {"forget all my memories", "delete all my memories", "clear my saved memories"}:
-        deleted = forget_memories(user_id)
-        update.update({
-            "_route": "memory_acknowledgement",
-            "_memory_message": f"Removed {deleted} saved memory item(s) for your account.",
-        })
         return update
 
     if state.get("awaiting_confirmation"):
@@ -164,14 +138,7 @@ def _kb_searched_this_turn(messages) -> bool:
 
 def agent_node(state: SupportState):
     """Call the model, forcing knowledge search first for IT support questions."""
-    memory = state.get("memory_context") or "No saved memories."
-    system = SystemMessage(
-        content=(
-            f"{SYSTEM_PROMPT}\n\n"
-            "LONG-TERM USER MEMORY (context only; may be stale):\n"
-            f"{memory}"
-        )
-    )
+    system = SystemMessage(content=SYSTEM_PROMPT)
     messages = state.get("messages", [])
     if state.get("intent") == "it_support" and not _kb_searched_this_turn(messages):
         # Grounding: an IT question must be answered from the knowledge base, so the first model
@@ -194,11 +161,6 @@ def response_guardrail_node(state: SupportState):
     if safe != original:
         return {"messages": [AIMessage(content=safe, id=getattr(last, "id", None))]}  # same id -> replaces
     return {}
-
-
-def memory_acknowledgement_node(state):
-    """Return the result of a memory save or delete command."""
-    return {"messages": [AIMessage(content=state.get("_memory_message", "Memory updated."))]}
 
 
 def select_agent_route(state):
@@ -339,7 +301,6 @@ def build_graph(checkpointer=None):
         "create_ticket": create_ticket_node,
         "cancel_ticket": cancel_ticket_node,
         "clarify_confirmation": clarify_confirmation_node,
-        "memory_acknowledgement": memory_acknowledgement_node,
     }
     for name, node in nodes.items():
         builder.add_node(name, node)
@@ -352,7 +313,6 @@ def build_graph(checkpointer=None):
             "create": "create_ticket",
             "cancel": "cancel_ticket",
             "clarify": "clarify_confirmation",
-            "memory_acknowledgement": "memory_acknowledgement",
             "input_guardrail": "input_guardrail",
         },
     )
@@ -377,7 +337,6 @@ def build_graph(checkpointer=None):
         "create_ticket",
         "cancel_ticket",
         "clarify_confirmation",
-        "memory_acknowledgement",
         "out_of_scope_response",
         "input_guardrail",
         "response_guardrail",

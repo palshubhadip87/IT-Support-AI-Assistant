@@ -53,14 +53,6 @@ The application provides conversational IT support, knowledge-base-driven answer
 - IT Admin-only ticket status updates.
 - Ticket status-change audit history.
 
-### Long-Term User Memory
-- Persistent user memory stored separately in SQLite.
-- Memory is scoped to the verified employee ID.
-- Users explicitly save information by typing `Remember that ...`.
-- Users can remove specific memories using `Forget ...`.
-- Users can also clear all saved memories using the sidebar.
-- Saved memories are retrieved and supplied as context in subsequent conversations.
-
 ### IT Admin Dashboard
 - View all tickets.
 - Update ticket statuses.
@@ -91,7 +83,7 @@ The application provides conversational IT support, knowledge-base-driven answer
 
 ## 3. Project Architecture
 
-The application follows a modular architecture that separates the user interface, agent orchestration, retrieval pipeline, tools, database operations, and long-term memory.
+The application follows a modular architecture that separates the user interface, agent orchestration, retrieval pipeline, tools, and database operations.
 
 ```text
 app.py
@@ -132,9 +124,6 @@ app.py
   │    ├── vector_store.py
   │    ├── bm25_retriever.py
   │    └── hybrid_retriever.py
-  │
-  ├── memory/
-  │    └── long_term_memory.py
   │
   └── database/
        └── db.py
@@ -280,47 +269,7 @@ Rebuild the index after modifying knowledge articles or changing the embedding m
 
 ---
 
-## 6. How Long-Term User Memory Works
-
-The application implements persistent, consent-based memory using SQLite.
-
-### Memory Workflow
-
-1. The user signs in using their Employee ID.
-2. The user explicitly enters a memory instruction in the chat.
-
-   Example:
-
-   ```text
-   Remember that I prefer concise troubleshooting steps.
-   ```
-
-3. The application stores the information in SQLite under the verified `user_id`.
-4. During subsequent conversations, the application retrieves the saved memories associated with that employee.
-5. Retrieved memories are supplied to the language model as contextual information.
-
-### Managing Saved Memories
-
-Users can remove specific memories by entering:
-
-```text
-Forget concise troubleshooting steps
-```
-
-Alternatively, users can use the sidebar option to clear all saved memories associated with their profile.
-
-### Memory Privacy
-
-- Memory storage requires explicit user instructions.
-- The application does not silently infer and store personal information.
-- Obvious passwords, secrets, and API-key content are rejected.
-- Memory is isolated by the verified employee ID.
-
-The secret-detection mechanism is a basic demonstration safeguard, not a comprehensive sensitive-data detector.
-
----
-
-## 7. Employee-ID Sign-in and IT Admin Dashboard
+## 6. Employee-ID Sign-in and IT Admin Dashboard
 
 The application does not use profile-selection dropdowns.
 
@@ -417,7 +366,7 @@ Employee details and role assignments are updated without deleting existing tick
 
 ---
 
-## 8. Knowledge Retrieval, Citations and Not-Available Responses
+## 7. Knowledge Retrieval, Citations and Not-Available Responses
 
 The application uses a combination of scope classification, mandatory knowledge retrieval, citation validation, and output guardrails to ensure that IT support answers are grounded in the configured knowledge base.
 
@@ -519,7 +468,7 @@ SERVICE_DESK_CONTACT=your_service_desk_contact
 
 ---
 
-## 9. Guardrails and Validation
+## 8. Guardrails and Validation
 
 The application implements multiple guardrail layers to reduce prompt injection, sensitive-data exposure, unsupported responses, and unauthorized tool execution.
 
@@ -558,7 +507,7 @@ The output guardrail checks:
 
 ---
 
-## 10. RAG Module Description
+## 9. RAG Module Description
 
 The RAG implementation is divided into independent modules.
 
@@ -605,21 +554,19 @@ The RAG implementation is divided into independent modules.
 
 ---
 
-## 11. Memory vs. Checkpoint vs. UI State
+## 10. Checkpoint vs. UI State
 
-The application maintains three distinct types of state.
+The application maintains two distinct types of conversation state.
 
 | State Type | Storage | Purpose |
 |---|---|---|
 | Streamlit Session State | Streamlit session | Maintains chat display and current browser-session information. |
 | Conversation Checkpoint | SQLite using LangGraph checkpointer | Persists workflow messages and state associated with a conversation `thread_id` across application restarts. |
-| Long-Term User Memory | Separate SQLite table | Stores reusable, explicitly saved user facts associated with a verified `user_id` across different conversation threads. |
-
 These mechanisms serve different purposes and are maintained independently.
 
 ---
 
-## 12. Ticket Escalation Policy
+## 11. Ticket Escalation Policy
 
 The `ticket_escalation` tool implements a user-requested escalation policy with a minimum waiting period of four hours.
 
@@ -649,7 +596,7 @@ Existing SQLite databases are migrated automatically by `init_db()` to add the r
 
 ---
 
-## 13. Running the Application
+## 12. Running the Application
 
 After completing the setup, activate the virtual environment and execute:
 
@@ -663,7 +610,7 @@ Open the displayed URL in your browser.
 
 ---
 
-## 14. Running Tests
+## 13. Running Tests
 
 The project includes automated tests using pytest.
 
@@ -698,7 +645,7 @@ python -m compileall -q .
 
 ---
 
-## 15. Demo Prompts
+## 14. Demo Prompts
 
 Use the following prompts to demonstrate the application's capabilities.
 
@@ -736,16 +683,9 @@ Example IDs:
 | Update ticket INC123456AB to Resolved with note: VPN profile repaired. | Allows an IT Admin to update the ticket status. |
 | Close ticket INC123456AB | Allows an IT Admin to close the ticket only after the employee has requested closure. |
 
-### Long-Term Memory
-
-| User Prompt | Expected Behaviour |
-|---|---|
-| Remember that I prefer concise troubleshooting steps. | Saves the information in the employee's long-term memory. |
-| Forget concise troubleshooting steps | Removes the matching saved memory. |
-
 ---
 
-## 16. Security and Deployment Considerations
+## 15. Security and Deployment Considerations
 
 This application is an educational prototype developed to demonstrate Agentic AI, RAG, conversational workflows, ticket management, and persistent user memory.
 
@@ -764,7 +704,7 @@ The current Employee-ID-only sign-in mechanism is intended for controlled demons
 
 ---
 
-## 17. Project Status
+## 16. Project Status
 
 The project demonstrates the integration of:
 

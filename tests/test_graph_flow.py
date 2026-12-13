@@ -94,12 +94,6 @@ def test_injection_is_blocked_before_the_model(env, monkeypatch):
     assert answer == INJECTION_MESSAGE and fake.calls == []
 
 
-def test_memory_command_returns_its_own_message(env, monkeypatch):
-    monkeypatch.setattr(g, "llm", FakeChat("it_support"))
-    answer, _ = ask("Remember that I prefer concise troubleshooting steps")
-    assert "remember" in answer.lower()
-
-
 def test_process_tool_results_handles_missing_messages_and_non_text_content():
     assert g.process_tool_results_node({}) == {"last_tool": None}
 

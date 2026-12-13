@@ -9,18 +9,16 @@ Python, Streamlit, LangGraph, LangChain OpenAI integration, OpenAI chat model, O
 ## Memory design
 **Conversation checkpoint memory:** LangGraph SQLite checkpointer persists the graph state and message history by `thread_id`.
 
-**Long-term user memory:** `memory/long_term_memory.py` stores explicit user-approved facts in the `user_memories` SQLite table keyed by `user_id`. The graph loads those facts at the start of a turn and adds them to the model's system context. Memory can be listed, selectively forgotten or cleared.
-
 **Streamlit UI state:** Used for rendering chat messages and current session identifiers; it is not the durable memory store.
 
 ## RAG design
 PDF, Markdown, Word (`.docx`) and plain-text (`.txt`) loading (with IDs, titles, filenames and page numbers where available) → recursive overlapping chunking → OpenAI embeddings → FAISS semantic search and BM25 lexical search → Reciprocal Rank Fusion → relevance threshold on cosine similarity → retrieved context passed to the LLM. If no chunk passes the threshold the answer is "not available". Final factual sentences are matched to retrieved chunks with TF-IDF and cited inline using their source filenames (up to two files per sentence).
 
 ## Agent workflow
-User message (after Employee-ID sign-in) → request router and memory retrieval → scope classifier (out-of-domain → fixed reply) → OpenAI agent (first call forced to knowledge_search for IT questions) → tool execution and result processing → response guardrail (grounding, citation check, leak/secret check) → final response with sources. Ticket creation uses prepare/preview → explicit yes/no confirmation → deterministic SQLite insert.
+User message (after Employee-ID sign-in) → request router → scope classifier (out-of-domain → fixed reply) → OpenAI agent (first call forced to knowledge_search for IT questions) → tool execution and result processing → response guardrail (grounding, citation check, leak/secret check) → final response with sources. Ticket creation uses prepare/preview → explicit yes/no confirmation → deterministic SQLite insert.
 
 ## Privacy and security
-The demo imports its 30 employee records from `employees.csv` into SQLite. The last five CSV rows receive the `it_admin` role and the remaining employees receive the `employee` role. The user types an Employee ID, which is matched against the employee database; this identifies the user and gives the role, but it is not real authentication (no password or second factor). IT Admins can view all tickets and update ticket status through the admin dashboard. Each update is recorded in `ticket_status_history` with old/new status, admin ID, timestamp and note. Long-term memory is opt-in via `Remember that ...`; obvious credentials/secrets are rejected. Production requires authenticated identity, per-user authorization, secure key storage, retention/deletion policy, stronger sensitive-data detection and audit logging.
+The demo imports its 30 employee records from `employees.csv` into SQLite. The last five CSV rows receive the `it_admin` role and the remaining employees receive the `employee` role. The user types an Employee ID, which is matched against the employee database; this identifies the user and gives the role, but it is not real authentication (no password or second factor). IT Admins can view all tickets and update ticket status through the admin dashboard. Each update is recorded in `ticket_status_history` with old/new status, admin ID, timestamp and note. Production requires authenticated identity, per-user authorization, secure key storage, retention/deletion policy, stronger sensitive-data detection and audit logging.
 
 ## Operational notes
 OpenAI API calls require an API key and incur usage charges. The OpenAI embedding index is stored separately from the Ollama index; rebuild it with `python build_index.py`. SQLite files and API keys are excluded from the ZIP and `.gitignore`.
