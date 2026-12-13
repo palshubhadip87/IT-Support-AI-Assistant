@@ -3,44 +3,26 @@ config:
   flowchart:
     curve: linear
 ---
-graph TD;
-	__start__([<p>__start__</p>]):::first
-	request_router(request_router)
-	scope_classifier(scope_classifier)
-	out_of_scope_response(out_of_scope_response)
-	input_guardrail(input_guardrail)
-	response_guardrail(response_guardrail)
-	agent(agent)
-	tools(tools<hr/><small><em>__tools = knowledge_search, ticket_lookup, prepare_ticket, ticket_escalation, ticket_update, ticket_close_request</em></small>)
-	process_tool_results(process_tool_results)
-	ticket_confirmation(ticket_confirmation)
-	create_ticket(create_ticket)
-	cancel_ticket(cancel_ticket)
-	clarify_confirmation(clarify_confirmation)
-	memory_acknowledgement(memory_acknowledgement)
-	__end__([<p>__end__</p>]):::last
-	__start__ --> request_router;
-	agent -.-> response_guardrail;
-	agent -.-> tools;
-	process_tool_results -.-> agent;
-	process_tool_results -.-> ticket_confirmation;
-	request_router -. &nbsp;cancel&nbsp; .-> cancel_ticket;
-	request_router -. &nbsp;clarify&nbsp; .-> clarify_confirmation;
-	request_router -. &nbsp;create&nbsp; .-> create_ticket;
-	request_router -.-> input_guardrail;
-	request_router -.-> memory_acknowledgement;
-	request_router -. &nbsp;agent&nbsp; .-> scope_classifier;
-	scope_classifier -.-> agent;
-	scope_classifier -. &nbsp;out_of_scope&nbsp; .-> out_of_scope_response;
-	tools --> process_tool_results;
-	cancel_ticket --> __end__;
-	clarify_confirmation --> __end__;
-	create_ticket --> __end__;
-	input_guardrail --> __end__;
-	memory_acknowledgement --> __end__;
-	out_of_scope_response --> __end__;
-	response_guardrail --> __end__;
-	ticket_confirmation --> __end__;
-	classDef default fill:#f2f0ff,line-height:1.2
-	classDef first fill-opacity:0
-	classDef last fill:#bfb6fc
+graph TD
+    start([START]) --> request_router
+    request_router -->|blocked| input_guardrail
+    request_router -->|ordinary request| scope_classifier
+    request_router -->|yes| create_ticket
+    request_router -->|no| cancel_ticket
+    request_router -->|unclear| clarify_confirmation
+    scope_classifier -->|out of scope| out_of_scope_response
+    scope_classifier -->|otherwise| agent
+    agent -->|final answer| response_guardrail
+    agent -->|tool call| tools
+    tools --> process_tool_results
+    process_tool_results -->|prepared ticket ready| ticket_confirmation
+    process_tool_results -->|other result| agent
+    input_guardrail --> end_node([END])
+    create_ticket --> end_node
+    cancel_ticket --> end_node
+    clarify_confirmation --> end_node
+    out_of_scope_response --> end_node
+    response_guardrail --> end_node
+    ticket_confirmation --> end_node
+
+    tools["tools<br/>knowledge_search, ticket_lookup, prepare_ticket,<br/>ticket_escalation, ticket_update, ticket_close_request"]

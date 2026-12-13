@@ -131,31 +131,7 @@ app.py
 
 ### LangGraph Workflow
 
-The main workflow uses routing, scope classification, agent execution, tool calling, and output validation.
-
-```text
-                 START
-                   |
-             request_router
-                   |
-            scope_classifier
-                   |
-          +--------+---------+
-          |                  |
-       In Scope          Out of Scope
-          |                  |
-        agent          Fixed Response
-          |
-       Tool Calls
-          |
-    Knowledge / Ticket
-          |
-   response_guardrail
-          |
-          END
-```
-
-Additional workflow branches handle blocked requests, memory acknowledgements, ticket creation, cancellation, and clarification.
+The [workflow architecture diagram](docs/workflow-architecture.md) covers the Streamlit app, LangGraph routing, RAG and ticket tools, SQLite persistence, and response checks.
 
 ---
 
