@@ -1,6 +1,6 @@
 """Typed state fields shared by the LangGraph nodes."""
 
-from typing import Any, Literal, Optional
+from typing import Any, Optional
 from typing_extensions import TypedDict, Annotated
 from langgraph.graph.message import add_messages
 
@@ -13,6 +13,6 @@ class SupportState(TypedDict, total=False):
     awaiting_confirmation: bool
     last_tool: Optional[str]
     error: Optional[str]
-    intent: Optional[Literal["it_support", "ticket", "smalltalk", "out_of_scope", "unknown"]]
+    intent: Optional[str]          # it_support | ticket | smalltalk | out_of_scope | unknown
     _route: Optional[str]
     _blocked_message: Optional[str]
